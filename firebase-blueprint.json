@@ -1,0 +1,532 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Minimal non-PII operator workspace profile controlling ownership and one-time sample fleet initialization.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "workspaceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "seeded": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "workspaceName", "seeded", "createdAt", "updatedAt"]
+    },
+    "ServerNode": {
+      "title": "ServerNode",
+      "description": "A managed server monitored by Bastion for security posture and automated threat detection.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "ipAddress": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 45
+        },
+        "region": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "environment": {
+          "type": "string",
+          "enum": ["production", "staging", "internal"]
+        },
+        "os": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "role": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": ["healthy", "warning", "critical", "quarantined"]
+        },
+        "cpuUsage": {
+          "type": "number"
+        },
+        "memoryUsage": {
+          "type": "number"
+        },
+        "openPortsCount": {
+          "type": "number"
+        },
+        "activeThreats": {
+          "type": "number"
+        },
+        "lastScanAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "hostname",
+        "ipAddress",
+        "region",
+        "environment",
+        "os",
+        "role",
+        "status",
+        "cpuUsage",
+        "memoryUsage",
+        "openPortsCount",
+        "activeThreats",
+        "lastScanAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ThreatAlert": {
+      "title": "ThreatAlert",
+      "description": "An automated or log-analyzed threat detection event linked to a monitored server.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serverId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serverHostname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "ruleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ruleName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 600
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["critical", "high", "medium", "low"]
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "brute_force",
+            "injection",
+            "port_scan",
+            "privilege_escalation",
+            "malware",
+            "exfiltration",
+            "anomaly"
+          ]
+        },
+        "sourceIp": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "targetPort": {
+          "type": "number"
+        },
+        "mitreId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "rawLog": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "investigating", "mitigated", "dismissed"]
+        },
+        "autoActionTaken": {
+          "type": "string",
+          "enum": ["none", "alert_only", "ip_blocked", "host_quarantined"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "serverId",
+        "serverHostname",
+        "ruleId",
+        "ruleName",
+        "title",
+        "description",
+        "severity",
+        "category",
+        "sourceIp",
+        "targetPort",
+        "mitreId",
+        "rawLog",
+        "status",
+        "autoActionTaken",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DetectionRule": {
+      "title": "DetectionRule",
+      "description": "An automated detection signature or threshold rule evaluated against server logs and telemetry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "brute_force",
+            "injection",
+            "port_scan",
+            "privilege_escalation",
+            "malware",
+            "exfiltration",
+            "anomaly"
+          ]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["critical", "high", "medium", "low"]
+        },
+        "pattern": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 300
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "windowSeconds": {
+          "type": "number"
+        },
+        "autoAction": {
+          "type": "string",
+          "enum": ["alert_only", "block_ip", "quarantine_host"]
+        },
+        "mitreId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "matchCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "description",
+        "category",
+        "severity",
+        "pattern",
+        "threshold",
+        "windowSeconds",
+        "autoAction",
+        "mitreId",
+        "enabled",
+        "matchCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BlockedIp": {
+      "title": "BlockedIp",
+      "description": "A firewall IP or CIDR blocklist record applied manually or automatically by a detection rule.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ipAddress": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 50
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240
+        },
+        "source": {
+          "type": "string",
+          "enum": ["automated", "manual"]
+        },
+        "threatId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "serverHostname": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "released"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "ipAddress",
+        "reason",
+        "source",
+        "threatId",
+        "serverHostname",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only record of operator and automated security responses.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "action": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "details": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 320
+        },
+        "actorType": {
+          "type": "string",
+          "enum": ["operator", "automated"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "action", "target", "details", "actorType", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Admin allowlist entry keyed by Firebase Auth UID. Client creation is permitted solely once during atomic first-time bootstrap.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["role"]
+    },
+    "AdminSetupSentinel": {
+      "title": "AdminSetupSentinel",
+      "description": "One-time lock document ensuring only a single initial administrator can bootstrap via the app.",
+      "type": "object",
+      "properties": {
+        "initialized": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["initialized", "createdAt"]
+    },
+    "LoginEvent": {
+      "title": "LoginEvent",
+      "description": "Append-only record of verified administrator sign-in sessions and resolved client IP address.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "ipAddress": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "device": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "stepSummary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "status": {
+          "type": "string",
+          "enum": ["verified"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "adminLabel", "ipAddress", "device", "stepSummary", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/config/adminSetup": {
+      "schema": { "$ref": "#/entities/AdminSetupSentinel" },
+      "description": "Immutable one-time bootstrap lock created atomically alongside the first admin record."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Allowlist of authorized administrator UIDs."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Per-user workspace metadata (non-PII)."
+    },
+    "/users/{userId}/loginEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/LoginEvent" },
+      "description": "Append-only admin login IP history owned by the administrator."
+    },
+    "/users/{userId}/servers/{serverId}": {
+      "schema": { "$ref": "#/entities/ServerNode" },
+      "description": "Monitored server nodes owned by the signed-in operator."
+    },
+    "/users/{userId}/threats/{threatId}": {
+      "schema": { "$ref": "#/entities/ThreatAlert" },
+      "description": "Automated and log-analyzed threat detections owned by the operator."
+    },
+    "/users/{userId}/rules/{ruleId}": {
+      "schema": { "$ref": "#/entities/DetectionRule" },
+      "description": "Configurable threat detection rules owned by the operator."
+    },
+    "/users/{userId}/blockedIps/{blockId}": {
+      "schema": { "$ref": "#/entities/BlockedIp" },
+      "description": "Firewall IP/CIDR blocklist entries owned by the operator."
+    },
+    "/users/{userId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only audit trail of security actions."
+    }
+  }
+}

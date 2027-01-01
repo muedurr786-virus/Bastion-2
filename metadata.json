@@ -1,0 +1,6 @@
+{
+  "name": "Bastion",
+  "description": "Server security manager with automated threat detection, rule-based log analysis, server fleet quarantine controls, and firewall IP blocklist management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

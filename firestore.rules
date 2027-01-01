@@ -1,0 +1,369 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'hridoynecit@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(userId) {
+      return isAdmin() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNumber(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    // Validation blueprints
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'workspaceName', 'seeded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'workspaceName', 'seeded', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidString(data.displayName, 1, 80)
+        && isValidString(data.workspaceName, 1, 80)
+        && data.seeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidServerNode(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'hostname', 'ipAddress', 'region', 'environment',
+          'os', 'role', 'status', 'cpuUsage', 'memoryUsage',
+          'openPortsCount', 'activeThreats', 'lastScanAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'hostname', 'ipAddress', 'region', 'environment',
+          'os', 'role', 'status', 'cpuUsage', 'memoryUsage',
+          'openPortsCount', 'activeThreats', 'lastScanAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidString(data.hostname, 2, 100)
+        && isValidString(data.ipAddress, 7, 45)
+        && isValidString(data.region, 2, 40)
+        && data.environment in ['production', 'staging', 'internal']
+        && isValidString(data.os, 2, 64)
+        && isValidString(data.role, 2, 64)
+        && data.status in ['healthy', 'warning', 'critical', 'quarantined']
+        && isValidNumber(data.cpuUsage, 0, 100)
+        && isValidNumber(data.memoryUsage, 0, 100)
+        && isValidNumber(data.openPortsCount, 0, 65535)
+        && isValidNumber(data.activeThreats, 0, 10000)
+        && data.lastScanAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidThreatAlert(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'serverId', 'serverHostname', 'ruleId', 'ruleName',
+          'title', 'description', 'severity', 'category', 'sourceIp',
+          'targetPort', 'mitreId', 'rawLog', 'status', 'autoActionTaken',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'serverId', 'serverHostname', 'ruleId', 'ruleName',
+          'title', 'description', 'severity', 'category', 'sourceIp',
+          'targetPort', 'mitreId', 'rawLog', 'status', 'autoActionTaken',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidId(data.serverId)
+        && isValidString(data.serverHostname, 2, 100)
+        && isValidId(data.ruleId)
+        && isValidString(data.ruleName, 2, 100)
+        && isValidString(data.title, 3, 120)
+        && isValidString(data.description, 3, 600)
+        && data.severity in ['critical', 'high', 'medium', 'low']
+        && data.category in ['brute_force', 'injection', 'port_scan', 'privilege_escalation', 'malware', 'exfiltration', 'anomaly']
+        && isValidString(data.sourceIp, 2, 64)
+        && isValidNumber(data.targetPort, 0, 65535)
+        && isValidString(data.mitreId, 2, 24)
+        && isValidString(data.rawLog, 1, 1200)
+        && data.status in ['open', 'investigating', 'mitigated', 'dismissed']
+        && data.autoActionTaken in ['none', 'alert_only', 'ip_blocked', 'host_quarantined']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDetectionRule(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'description', 'category', 'severity',
+          'pattern', 'threshold', 'windowSeconds', 'autoAction',
+          'mitreId', 'enabled', 'matchCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'description', 'category', 'severity',
+          'pattern', 'threshold', 'windowSeconds', 'autoAction',
+          'mitreId', 'enabled', 'matchCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidString(data.name, 2, 100)
+        && isValidString(data.description, 3, 400)
+        && data.category in ['brute_force', 'injection', 'port_scan', 'privilege_escalation', 'malware', 'exfiltration', 'anomaly']
+        && data.severity in ['critical', 'high', 'medium', 'low']
+        && isValidString(data.pattern, 2, 300)
+        && isValidNumber(data.threshold, 1, 10000)
+        && isValidNumber(data.windowSeconds, 1, 86400)
+        && data.autoAction in ['alert_only', 'block_ip', 'quarantine_host']
+        && isValidString(data.mitreId, 2, 24)
+        && data.enabled is bool
+        && isValidNumber(data.matchCount, 0, 1000000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBlockedIp(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'ipAddress', 'reason', 'source', 'threatId',
+          'serverHostname', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ipAddress', 'reason', 'source', 'threatId',
+          'serverHostname', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidString(data.ipAddress, 7, 50)
+        && isValidString(data.reason, 3, 240)
+        && data.source in ['automated', 'manual']
+        && data.threatId is string && (data.threatId.size() == 0 || isValidId(data.threatId))
+        && isValidString(data.serverHostname, 1, 100)
+        && data.status in ['active', 'released']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data, userId) {
+      return data.keys().hasAll(['ownerId', 'action', 'target', 'details', 'actorType', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'action', 'target', 'details', 'actorType', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidString(data.action, 2, 80)
+        && isValidString(data.target, 1, 120)
+        && isValidString(data.details, 2, 320)
+        && data.actorType in ['operator', 'automated']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLoginEvent(data, userId) {
+      return data.keys().hasAll(['ownerId', 'adminLabel', 'ipAddress', 'device', 'stepSummary', 'status', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'adminLabel', 'ipAddress', 'device', 'stepSummary', 'status', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidString(data.adminLabel, 1, 80)
+        && isValidString(data.ipAddress, 1, 64)
+        && isValidString(data.device, 1, 120)
+        && isValidString(data.stepSummary, 2, 240)
+        && data.status == 'verified'
+        && data.createdAt is timestamp;
+    }
+
+    // One-time bootstrap sentinel (locks permanently after the first admin claims ownership)
+    match /config/adminSetup {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isSignedIn()
+        && !exists(/databases/$(database)/documents/config/adminSetup)
+        && incoming().keys().hasAll(['initialized', 'createdAt'])
+        && incoming().keys().hasOnly(['initialized', 'createdAt'])
+        && incoming().initialized == true
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/admins/$(request.auth.uid));
+      allow update, delete: if false;
+    }
+
+    // Admin allowlist (one-time atomic bootstrap allowed only before /config/adminSetup exists)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isSignedIn() && request.auth.uid == adminId;
+      allow list: if false;
+      allow create: if isValidId(adminId)
+        && isSignedIn()
+        && request.auth.uid == adminId
+        && !exists(/databases/$(database)/documents/config/adminSetup)
+        && existsAfter(/databases/$(database)/documents/config/adminSetup)
+        && incoming().keys().hasAll(['role'])
+        && incoming().keys().hasOnly(['role'])
+        && incoming().role == 'admin';
+      allow update, delete: if false;
+    }
+
+    // Operator workspace root (strictly admin + owner-scoped, non-PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'workspaceName', 'updatedAt'])
+          || (existing().seeded == false && incoming().seeded == true && incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'updatedAt']))
+        );
+      allow delete: if false;
+
+      // Managed servers
+      match /servers/{serverId} {
+        allow get: if isValidId(userId) && isValidId(serverId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(serverId)
+          && isOwner(userId)
+          && isValidServerNode(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && incoming().lastScanAt == request.time;
+        allow update: if isValidId(userId) && isValidId(serverId)
+          && isOwner(userId)
+          && isValidServerNode(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['hostname', 'ipAddress', 'region', 'environment', 'os', 'role', 'openPortsCount', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'activeThreats', 'cpuUsage', 'memoryUsage', 'lastScanAt', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'activeThreats', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(serverId) && isOwner(userId);
+      }
+
+      // Automated threat detections (relational integrity via existsAfter)
+      match /threats/{threatId} {
+        allow get: if isValidId(userId) && isValidId(threatId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(threatId)
+          && isOwner(userId)
+          && isValidThreatAlert(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/servers/$(incoming().serverId))
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/rules/$(incoming().ruleId));
+        allow update: if isValidId(userId) && isValidId(threatId)
+          && isOwner(userId)
+          && isValidThreatAlert(incoming(), userId)
+          && existing().status in ['open', 'investigating']
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().serverId == existing().serverId
+          && incoming().ruleId == existing().ruleId
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'autoActionTaken', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(threatId) && isOwner(userId);
+      }
+
+      // Configurable detection rules
+      match /rules/{ruleId} {
+        allow get: if isValidId(userId) && isValidId(ruleId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(ruleId)
+          && isOwner(userId)
+          && isValidDetectionRule(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(ruleId)
+          && isOwner(userId)
+          && isValidDetectionRule(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['matchCount', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'description', 'category', 'severity', 'pattern',
+              'threshold', 'windowSeconds', 'autoAction', 'mitreId', 'enabled', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(userId) && isValidId(ruleId) && isOwner(userId);
+      }
+
+      // Firewall IP blocklist
+      match /blockedIps/{blockId} {
+        allow get: if isValidId(userId) && isValidId(blockId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(blockId)
+          && isOwner(userId)
+          && isValidBlockedIp(incoming(), userId)
+          && incoming().status == 'active'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(blockId)
+          && isOwner(userId)
+          && isValidBlockedIp(incoming(), userId)
+          && existing().status == 'active'
+          && incoming().status == 'released'
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().ipAddress == existing().ipAddress
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(blockId) && isOwner(userId);
+      }
+
+      // Append-only audit logs
+      match /auditLogs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(logId)
+          && isOwner(userId)
+          && isValidAuditLog(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      // Append-only admin login IP history
+      match /loginEvents/{eventId} {
+        allow get: if isValidId(userId) && isValidId(eventId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(eventId)
+          && isOwner(userId)
+          && isValidLoginEvent(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
